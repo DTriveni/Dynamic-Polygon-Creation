@@ -1,50 +1,45 @@
+# Dynamic Polygon Creation: a Shiny app that draws a regular polygon from a
+# chosen radius and number of sides.
+#
+# Run it from this folder with:   Rscript -e 'shiny::runApp()'
+
 library(shiny)
 
-# Define UI for application that draws a histogram
-ui <- shinyUI(fluidPage(
-  
-  # Application title
-  titlePanel("Dynamic Ploygon Creation"),
-  
-  # Sidebar with a slider input for number of bins 
+MAX_RADIUS <- 5
+
+#' Compute the corners of a regular polygon centred on the origin.
+#'
+#' Corner k sits at angle 2 * pi * k / sides on a circle of the given radius.
+#' @param radius Distance from the centre to each corner.
+#' @param sides Number of sides, at least 3.
+#' @return A data frame with one row per corner and the columns x and y.
+polygon_vertices <- function(radius, sides) {
+  stopifnot(radius > 0, sides >= 3)
+  angles <- 2 * pi * seq_len(sides) / sides
+  data.frame(x = radius * cos(angles), y = radius * sin(angles))
+}
+
+#' Draw a regular polygon on fixed axes, so that changes in size are visible.
+#' @inheritParams polygon_vertices
+draw_polygon <- function(radius, sides) {
+  limits <- c(-MAX_RADIUS, MAX_RADIUS)
+  plot(limits, limits, type = "n", asp = 1, xlab = "x", ylab = "y")
+  polygon(polygon_vertices(radius, sides), border = "steelblue", lwd = 2)
+}
+
+ui <- fluidPage(
+  titlePanel("Dynamic Polygon Creation"),
   sidebarLayout(
     sidebarPanel(
-      sliderInput("Radius",
-                  "Varyig Radius:",
-                  min = 1,
-                  max = 5,
-                  value = 2),
-      sliderInput("Sides",
-                  "Number of Sides:",
-                  min = 1,
-                  max = 20,
-                  value = 3)
+      sliderInput("radius", "Radius:", min = 1, max = MAX_RADIUS, value = 2),
+      sliderInput("sides", "Number of sides:", min = 3, max = 20, value = 3)
     ),
-    
-    # Show a plot of the generated distribution
-    mainPanel(
-      plotOutput("Polyplot")
-    )
+    mainPanel(plotOutput("polygon"))
   )
-))
+)
 
+server <- function(input, output, session) {
+  output$polygon <- renderPlot(draw_polygon(input$radius, input$sides))
+}
 
-server <- shinyServer(function(input, output){
-  
-  output$Polyplot <- renderPlot({
-    
-    N=input$Radius
-    M=input$Sides
-    x=c()
-    y=c()
-    plot(c(-15,15), c(-15,15), type="n", asp=1)
-    for(n in seq(1,M, 1)){
-      x[n] =N * cos(2*pi*(n/M))
-      y[n]= N * sin(2*pi*(n/M))
-    }
-    return(lines(x= c(x,x[1]),y = c(y,y[1])))
-  })
-})
-
-# Run the application 
 shinyApp(ui = ui, server = server)
